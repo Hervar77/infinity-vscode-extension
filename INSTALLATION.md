@@ -8,7 +8,7 @@
 | License | MIT (extension source code is open source) |
 | Platforms | INFINITY.JS runtime on Windows x64 and Linux x64; VS Code 1.96 or newer |
 | Source | <https://github.com/Hervar77/infinity-vscode-extension> |
-| Documentation | <https://infinity-js.de/> |
+| Documentation | <https://hervar77.github.io/infinity-js/> |
 
 ## Requirements
 

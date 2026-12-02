@@ -7,7 +7,7 @@
 ![VS Code](https://img.shields.io/badge/VS%20Code-1.96%2B-007ACC)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20x64%20%7C%20Linux%20x64-lightgrey)
 
-📖 **Documentation:** [infinity-js.de](https://infinity-js.de/) ·
+📖 **Documentation:** [hervar77.github.io/infinity-js](https://hervar77.github.io/infinity-js/) ·
 ⬇️ **Download:** [latest release](https://github.com/Hervar77/infinity-vscode-extension/releases/latest) ·
 ⚙️ **Runtime:** [INFINITY.JS](https://github.com/Hervar77/infinity-js)
 
