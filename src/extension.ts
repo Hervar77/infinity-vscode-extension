@@ -59,19 +59,10 @@ class InfinityConfigurationProvider implements vscode.DebugConfigurationProvider
 
 		// Default config when running without a launch.json file:
 		if ( !config.type && !config.request && !config.name ) {
-			let os: string = 'linux-x64';
-			let executable: string = 'infinity';
-
-			switch ( process.platform ) {
-				case 'darwin':
-					os = 'osx-x64';
-					break;
-
-				case 'win32':
-					os = 'win-x64';
-					executable = 'infinity.exe';
-					break;
-			}
+			// INFINITY.JS is available for Windows x64 and Linux x64:
+			const isWindows: boolean = process.platform === 'win32';
+			const os: string = isWindows ? 'win-x64' : 'linux-x64';
+			const executable: string = isWindows ? 'infinity.exe' : 'infinity';
 
 			config.type = 'infinity';
 			config.request = 'launch';

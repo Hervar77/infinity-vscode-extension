@@ -1,142 +1,200 @@
-# INFINITY.JS V3 Extension
+# INFINITY.JS for Visual Studio Code
 
-The INFINITY.JS V3 extension provides a Visual Studio Code debugger, so that you can run and debug your INFINITY.JS applications
-directly from the IDE.
+**Run and debug [INFINITY.JS](https://github.com/Hervar77/infinity-js) applications directly from Visual Studio Code.**
 
+[![Latest release](https://img.shields.io/github/v/release/Hervar77/infinity-vscode-extension?label=release)](https://github.com/Hervar77/infinity-vscode-extension/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![VS Code](https://img.shields.io/badge/VS%20Code-1.96%2B-007ACC)
+![Platforms](https://img.shields.io/badge/platforms-Windows%20x64%20%7C%20Linux%20x64-lightgrey)
+
+📖 **Documentation:** [infinity-js.de](https://infinity-js.de/) ·
+⬇️ **Download:** [latest release](https://github.com/Hervar77/infinity-vscode-extension/releases/latest) ·
+⚙️ **Runtime:** [INFINITY.JS](https://github.com/Hervar77/infinity-js)
+
+Current version: **1.0.13** – see [CHANGELOG.md](CHANGELOG.md).
+
+---
 
 ## Features
 
-- JavaScript and TypeScript debugging.
-- Pause, debugger statements, breakpoints and break on exceptions are supported.
-- An INFINITY.JS application can be launched from within visual studio code, allowing to debug the application you are working on.
-- The debugger can also attach to an already running, external INFINITY.JS runtime, if it has been started with the `-debug` option. This allows you to debug an application running on another machine.
-
+- Debugging of JavaScript and TypeScript (via source maps) applications.
+- Breakpoints, `debugger` statements, pause, step in / over / out and break on exceptions.
+- Call stack, threads and variables (local and global scope).
+- Launch the INFINITY.JS runtime from VS Code – with or without debugging – and see its output in the debug console.
+- Attach to an INFINITY.JS runtime that was started with `-debug`, also on another machine.
 
 ## Requirements
 
-The INFINITY.JS runtime is required to run and debug INFINITY.JS applications.
+- Visual Studio Code 1.96 or newer.
+- The INFINITY.JS runtime for Windows x64 or Linux x64 –
+  [latest release](https://github.com/Hervar77/infinity-js/releases/latest).
 
+## Installation
 
-## Extension Settings
+The extension is shipped with the INFINITY.JS release as `tools/vscode/infinity-<version>.vsix` and is also
+available from the [releases of this repository](https://github.com/Hervar77/infinity-vscode-extension/releases).
 
-This extension doesn't have any configurable settings. All settings can be configured in the launch configuration of your project (`.vscode/launch.json`).
+1. Open the Extensions view (`Ctrl+Shift+X`).
+2. Open the `…` menu and choose **Install from VSIX…**.
+3. Select the `.vsix` file and reload VS Code if asked.
 
-When using the recommended folder structure for your INFINITY.JS project, then most of the launch options will be determined automatically. In the recommended structure, you put your application inside INFINITY.JS's `bin` folder:
+Or from the command line: `code --install-extension infinity-<version>.vsix`
+
+## Project structure
+
+Most launch options are detected automatically when your application lives next to the runtime folders, inside
+INFINITY.JS's `bin` folder, and you open the application folder (`my-app`) as workspace in VS Code:
 
 ```
-infinity-js/
-+ bin/
-  + my-app/
-    + ts/
-      main.ts
-    + js/
-      main.js
+bin/
+  linux-x64/
+  win-x64/
+  resources/          infinity.d.ts
+  my-app/             <- workspace folder
+    ts/main.ts        TypeScript sources
+    js/main.js        compiled JavaScript (+ main.js.map)
     tsconfig.json
-  + logs
-  + resources
-  + linux-x64
-  + osx-x64
-  + win-x64
 ```
 
-This means that the folders with the INFINITY.JS executables for the Linux, Mac OS and Windows platforms are next to your application's folder and within your application's folder, there is a `ts` folder with the typescript source code files and a `js` folder, to which the typescript files are compiled. You will also need to set `"sourceMap": true` in your `tsconfig.json` file, which will generate `.js.map` files in the `js` folder, along with the `.js` files. The INFINITY.JS debugger needs these source maps to match breakpoints in your typescript source files to the compiled javascript files running in the INFINITY.JS runtime.
+For TypeScript set `"sourceMap": true` in your `tsconfig.json`. The debugger needs the `.js.map` files to map
+breakpoints in `.ts` files to the compiled JavaScript running in the runtime.
 
+## Launching INFINITY.JS from VS Code
 
-### Launching INFINITY.JS within visual studio code
+Add a configuration to `.vscode/launch.json` (*Run → Add Configuration… → INFINITY*).
 
-Launch configuration parameters for automatically launching the INFINITY.JS runtime within visual studio code, when you run your application in the debugger:
-
-- `type`: must be `infinity.JS`.
-- `request`: must be `launch` to launch the runtime from within visual studio code.
-- `name`: visual studio code will show the name in the debugger configurations, so pick one you will easily recognize.
-- `program`: your application's main javascript file. When using typescript, you will also need to specify the main (compiled) javascript file, since INFINITY.JS uses a javascript runtime.
-- `args`: an optional array of additional command line arguments for your application (or the INFINITY.JS runtime).
-- `runtime`: the INFINITY.JS runtime executable. When using the recommended folder structure, you don't need to specify the runtime - the debugger will automatically find it.
-- `noDebug`: if set to true, then your application will be started without debugging. You can use this to simply run your application from within Visual Studio Code.
-- `port`: the port number that the INFINITY.JS runtime will listen on for debugging requests. Default is `9090`, but you can choose a different port, if that one is already taken.
-- `timeout`: the number of milliseconds that the debugger will wait to connect to the INFINITY.JS runtime when it is launched. The default of `5000` milliseconds should usually be enough.
-- `console`: if false, then the INFINITY.JS runtime will not output anything to the Visual Studio Code terminal. Default is: `true`.
-- `disableScriptCache`: if true, then script caching will be disabled in INFINITY.JS. When running in debug mode, then the script cache will automatically be disabled and this option will be ignored.
-- `disableOpcodeCache`: if true, then opcode caching will be disabled in INFINITY.JS. When running in debug mode, then the opcode cache will automatically be disabled and this option will be ignored.
-- `reportMemoryLeaks`: if false, then memory leaks won't be reported in the Visual Studio Code terminal. Default is: `true`.
-- `sourceFolder`: if you are using typescript, then you can specify the folder that contains your typescript source files. You only need to set this option if the extension fails to detect the source folder automatically.
-- `sourceMapFolder`: if you are using typescript, then you can specify the folder that contains the source map files generated when compiling to javascript. You only need to set this option if your source map files are not located next to your javascript files.
-- `noSourceMaps`: if you are using typescript, then leave this on the default value (`false`) and make sure you have `"sourceMaps": true` in your `tsconfig.json`. For javascript-only projects, you need to disable source maps (setting this value to `true`), since they are only necessary for typescript projects. Default is: `false`.
-
+| Attribute | Description | Default |
+|---|---|---|
+| `type` | Must be `infinity`. | |
+| `request` | Must be `launch`. | |
+| `name` | Name shown in the debug view. | |
+| `program` | Absolute path to the main **JavaScript** file (also for TypeScript projects). | `${workspaceFolder}/js/main.js` |
+| `args` | Array of additional command line arguments for the runtime / your program. | `[]` |
+| `runtime` | Absolute path to the runtime executable. | `<workspace>/../win-x64/infinity.exe` or `<workspace>/../linux-x64/infinity` |
+| `noDebug` | Start without debugging (just run the program). | `false` |
+| `port` | Debug port of the runtime. | `9090` |
+| `timeout` | Milliseconds to wait for the connection to the runtime. | `5000` |
+| `console` | Show the runtime's console output in the debug console. | `true` |
+| `disableScriptCache` | Start the runtime with `-disableScriptCache` (always disabled while debugging). | `true` |
+| `disableOpcodeCache` | Start the runtime with `-disableOpcodeCache`. | `true` |
+| `reportMemoryLeaks` | Start the runtime with `-reportMemoryLeaks`. | `false` |
+| `sourceFolder` | Folder with the TypeScript sources. Only needed if it is not detected from the source maps. | detected |
+| `sourceMapFolder` | Folder with the `.js.map` files. Only needed if they are not next to the `.js` files. | folder of `program` |
+| `noSourceMaps` | Set to `true` for JavaScript-only projects without source maps. | `false` |
 
 Basic example:
 
 ```json
-        {
-            "type": "infinity-js",
-            "request": "launch",
-            "name": "INFINITY.JS: Launch",
-            "program": "${workspaceFolder}/js/main.js"
-        }
+{
+    "type": "infinity",
+    "request": "launch",
+    "name": "INFINITY: Launch",
+    "program": "${workspaceFolder}/js/main.js"
+}
 ```
 
-Complex example:
+Complete example:
 
 ```json
-        {
-            "type": "infinity-js",
-            "request": "launch",
-            "name": "INFINITY.JS: Launch with global runtime",
-            "program": "${workspaceFolder}/js/main.js",
-            "runtime": "/home/johndoe/infinity-js/bin/linux-x64/infinity-js",
-            "port": 10090,
-            "timeout": 10000,
-            "sourceFolder": "${workspaceFolder}/ts",
-            "sourceMapFolder": "${workspaceFolder}/tmp"
-        }
+{
+    "type": "infinity",
+    "request": "launch",
+    "name": "INFINITY: Launch with custom runtime",
+    "program": "${workspaceFolder}/js/main.js",
+    "runtime": "/opt/infinity/linux-x64/infinity",
+    "args": ["-disableLogFile"],
+    "port": 9091,
+    "timeout": 10000,
+    "sourceFolder": "${workspaceFolder}/ts",
+    "sourceMapFolder": "${workspaceFolder}/js"
+}
 ```
 
-
-### Attaching to an external INFINITY.JS runtime
-
-Launch configuration parameters for attaching the debugger to an external INFINITY.JS runtime:
-
-- `type`: must be `infinity-js`.
-- `request`: must be `attach` to attach to an external INFINITY.JS runtime.
-- `name`: visual studio code will show the name in the debugger configurations, so pick one you will easily recognize.
-- `program`: your application's main javascript file. When using typescript, you will also need to specify the main (compiled) javascript file, since INFINITY.JS uses a javascript runtime.
-- `host`: the host name or ip address of the INFINITY.JS runtime that you want to connect to.
-- `port`: the port number of the INFINITY.JS runtime that you want to connect to.
-- `timeout`: the number of milliseconds that the debugger will wait to connect to the INFINITY.JS runtime. The default of `5000` milliseconds should usually be enough.
-- `sourceFolder`: if you are using typescript, then you can specify the folder that contains your typescript source files. You only need to set this option if the extension fails to detect the source folder automatically.
-- `sourceMapFolder`: if you are using typescript, then you can specify the folder that contains the source map files generated when compiling to javascript. You only need to set this option if your source map files are not located next to your javascript files.
-- `noSourceMaps`: if you are using typescript, then leave this on the default value (`false`) and make sure you have `"sourceMaps": true` in your `tsconfig.json`. For javascript-only projects, you need to disable source maps (setting this value to `true`), since they are only necessary for typescript projects. Default is: `false`.
-
-
-Basic example (INFINITY.JS running on localhost at port 9090):
+JavaScript-only project:
 
 ```json
-        {
-            "type": "infinity-js",
-            "request": "attach",
-            "name": "INFINITY.JS: Attach (localhost)",
-            "program": "${workspaceFolder}/js/main.js",
-            "host": "localhost"
-        }
+{
+    "type": "infinity",
+    "request": "launch",
+    "name": "INFINITY: Launch (JavaScript)",
+    "program": "${workspaceFolder}/main.js",
+    "noSourceMaps": true
+}
 ```
 
-Complex example (INFINITY.JS running on infinity.local at port 10090):
+## Attaching to a running INFINITY.JS runtime
+
+Start the runtime with the debug server, e.g. `infinity -console -debug -port 9090 ../my-app/js/main.js` (add
+`-paused` to stop before the first line), then attach:
+
+| Attribute | Description | Default |
+|---|---|---|
+| `type` | Must be `infinity`. | |
+| `request` | Must be `attach`. | |
+| `name` | Name shown in the debug view. | |
+| `program` | Absolute path to the local copy of the main JavaScript file. | `${workspaceFolder}/js/main.js` |
+| `host` | Host name or IP address of the runtime. | `localhost` |
+| `port` | Debug port of the runtime. | `9090` |
+| `timeout` | Milliseconds to wait for the connection. | `5000` |
+| `sourceFolder`, `sourceMapFolder`, `noSourceMaps` | As for `launch`. | |
 
 ```json
-        {
-            "type": "infinity-js",
-            "request": "attach",
-            "name": "INFINITY.JS: Attach (infinity.local:10090)",
-            "program": "${workspaceFolder}/js/main.js",
-            "host": "infinity.local",
-            "port": 10090,
-            "timeout": 10000,
-            "sourceFolder": "${workspaceFolder}/ts",
-            "sourceMapFolder": "${workspaceFolder}/tmp"
-        }
+{
+    "type": "infinity",
+    "request": "attach",
+    "name": "INFINITY: Attach (server.local:9091)",
+    "program": "${workspaceFolder}/js/main.js",
+    "host": "server.local",
+    "port": 9091
+}
 ```
 
+Stopping an attached session disconnects the debugger; the runtime keeps running.
 
-## Known Issues
+> **Security:** the debug port has no authentication. Only use `-debug` in development environments and never expose
+> the port to untrusted networks – use an SSH tunnel for remote debugging.
 
-None.
+## Troubleshooting
+
+- **Breakpoints are not hit (TypeScript)** – check `"sourceMap": true` in `tsconfig.json`, recompile and make sure the
+  `.js.map` files are next to the `.js` files (or set `sourceMapFolder`).
+- **"Could not connect to INFINITY debug port"** – the runtime did not open the debug port in time. Increase
+  `timeout`, check that the port is free and, for attach, that the runtime was started with `-debug`.
+- **Runtime not found** – set `runtime` to the absolute path of `infinity.exe` / `infinity`. On Linux make it
+  executable (`chmod +x infinity`).
+
+## Development
+
+```bash
+npm install
+npm run compile    # TypeScript -> out/
+npm run lint
+npm run package    # builds infinity-<version>.vsix
+```
+
+Press `F5` in this folder to start an Extension Development Host. Notes on the debug protocol: [doc/Info.md](doc/Info.md).
+
+## Platforms
+
+| Platform | Status |
+|---|---|
+| Windows x64 | Supported |
+| Linux x64 | Supported |
+
+The extension itself runs wherever VS Code runs; the platforms above are those of the INFINITY.JS runtime it launches.
+Remote debugging via `attach` works from any VS Code installation.
+
+## License
+
+The extension is open source under the [MIT License](LICENSE). The INFINITY.JS runtime binaries are free to use
+under the MIT License as well, see the [INFINITY.JS repository](https://github.com/Hervar77/infinity-js).
+
+## Support
+
+Questions and bug reports: [GitHub issues](https://github.com/Hervar77/infinity-vscode-extension/issues). Please
+report security problems privately as described in the
+[INFINITY.JS security policy](https://github.com/Hervar77/infinity-js/blob/main/SECURITY.md).
+
+## Credits
+
+Created and maintained by **Tobias Frie**.

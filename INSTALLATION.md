@@ -1,122 +1,72 @@
-# INFINITY VSCode Extension - Installation Guide
+# INFINITY.JS VS Code Extension – Installation
 
-## Issues Fixed
+**Debugger extension for running and debugging INFINITY.JS applications in Visual Studio Code.**
 
-The extension was not working due to the following issues:
+| | |
+|---|---|
+| Version | 1.0.13 – see [CHANGELOG](https://github.com/Hervar77/infinity-vscode-extension/blob/main/CHANGELOG.md) |
+| License | MIT (extension source code is open source) |
+| Platforms | INFINITY.JS runtime on Windows x64 and Linux x64; VS Code 1.96 or newer |
+| Source | <https://github.com/Hervar77/infinity-vscode-extension> |
+| Documentation | <https://infinity-js.de/> |
 
-1. **Missing dependencies** - `node_modules` folder was not installed
-2. **Not compiled** - TypeScript source was not compiled to JavaScript
-3. **Deprecated activation event** - Changed from `onDebug` to specific debug events
-4. **Deprecated packages** - Updated to modern package names:
-   - `vsce` → `@vscode/vsce`
-   - `vscode-test` → `@vscode/test-electron`
+## Requirements
 
-## Changes Made
+- Visual Studio Code 1.96 or newer
+- INFINITY.JS runtime for Windows x64 or Linux x64 ([latest release](https://github.com/Hervar77/infinity-js/releases/latest))
 
-### package.json Updates
+## Install from VSIX
 
-1. **Activation Events** - More specific debug activation:
-   ```json
-   "activationEvents": [
-     "onDebugResolve:infinity",
-     "onDebugDynamicConfigurations:infinity"
-   ]
-   ```
+1. Open VS Code and the Extensions view (`Ctrl+Shift+X`).
+2. Click the `…` menu at the top and choose **Install from VSIX…**.
+3. Select `infinity-1.0.13.vsix` (in the INFINITY.JS release under `tools/vscode/`, or from the
+   [extension releases](https://github.com/Hervar77/infinity-vscode-extension/releases)).
+4. Reload VS Code if asked.
 
-2. **Dependencies Updated**:
-   - Replaced deprecated `vsce` with `@vscode/vsce`
-   - Replaced deprecated `vscode-test` with `@vscode/test-electron`
+Command line alternative:
 
-3. **Package script** - Updated to use npx:
-   ```json
-   "package": "npx @vscode/vsce package"
-   ```
-
-## Installation
-
-### Option 1: Install from VSIX (Recommended)
-
-1. Open VSCode
-2. Go to Extensions (Ctrl+Shift+X)
-3. Click the "..." menu at the top
-4. Select "Install from VSIX..."
-5. Navigate to `infinity-1.0.12.vsix`
-6. Click "Install"
-7. Reload VSCode when prompted
-
-### Option 2: Development Mode
-
-1. Open the `vscode-extension` folder in VSCode
-2. Press F5 to launch Extension Development Host
-3. This will open a new VSCode window with the extension loaded
-
-## Usage
-
-### Quick Start
-
-1. Open an INFINITY.JS project in VSCode
-2. Press F5 or go to Run and Debug
-3. Select an INFINITY configuration (or create one)
-4. Set breakpoints in your TypeScript/JavaScript files
-5. Start debugging
-
-### Configuration Example
-
-Add to `.vscode/launch.json`:
-
-```json
-{
-  "type": "infinity",
-  "request": "launch",
-  "name": "INFINITY: Launch (win-x64)",
-  "program": "${workspaceFolder}/js/main.js",
-  "runtime": "${workspaceFolder}/../win-x64/infinity.exe"
-}
+```
+code --install-extension infinity-1.0.13.vsix
 ```
 
-## Development Commands
+## Quick start
+
+1. Open your INFINITY.JS application folder in VS Code (recommended: `bin/my-app` next to `bin/win-x64` and
+   `bin/linux-x64`).
+2. *Run → Add Configuration… → INFINITY* creates a `.vscode/launch.json`, for example:
+
+   ```json
+   {
+     "type": "infinity",
+     "request": "launch",
+     "name": "INFINITY: Launch (win-x64)",
+     "program": "${workspaceFolder}/js/main.js",
+     "runtime": "${workspaceFolder}/../win-x64/infinity.exe"
+   }
+   ```
+
+3. Set breakpoints in your `.ts` or `.js` files and press `F5`.
+
+All launch and attach options are described in [README.md](README.md).
+
+## Build from source
 
 ```bash
-# Install dependencies
 npm install
-
-# Compile TypeScript
-npm run compile
-
-# Watch mode (auto-compile)
-npm run watch
-
-# Lint code
+npm run compile    # TypeScript -> out/
 npm run lint
-
-# Package extension
-npm run package
+npm run package    # creates infinity-<version>.vsix
 ```
 
-## Compatibility
-
-- **VSCode**: ^1.96.0 or newer
-- **Node.js**: Compatible with Node 20+
-- **Platforms**: Windows, Linux, macOS
+To try changes, open this folder in VS Code and press `F5` (Extension Development Host).
 
 ## Troubleshooting
 
-### Extension doesn't activate
-- Ensure the extension is properly installed
-- Check that you have an INFINITY runtime binary available
-- Verify your launch configuration paths are correct
-
-### Breakpoints not working
-- Ensure source maps are enabled in `tsconfig.json`
-- Check that the `sourceMap` option is true in your debug configuration
-- Verify the `sourceFolder` path is correct
-
-### Runtime not found
-- Update the `runtime` path in your launch configuration
-- Make sure the INFINITY executable exists at the specified path
-- Check file permissions on the executable
+- **Breakpoints are not hit** – `"sourceMap": true` in `tsconfig.json`, recompile, `.js.map` files next to the `.js`
+  files (or set `sourceMapFolder`).
+- **Runtime not found** – set `runtime` to the absolute path of the executable; on Linux `chmod +x infinity`.
+- **Could not connect to INFINITY debug port** – increase `timeout`, check that the port is free.
 
 ## Support
 
-For issues or questions, please report at:
-https://gitlab.infinity-technologies.li/tf/infinity-vscode-extension
+<https://github.com/Hervar77/infinity-vscode-extension/issues>

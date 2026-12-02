@@ -1,5 +1,33 @@
 # Change Log
 
+## [1.0.13]
+
+### Fixed
+- **Custom debug port:** `-port` and its value are now passed as separate arguments. Before, the runtime always
+  listened on 9090 and launching with another `port` ran into the connection timeout.
+- **Console output on Linux:** the first character of every line after the first was cut off. Line splitting now
+  accepts both CR+LF and LF on every platform.
+- **Console encoding:** output is decoded as UTF-8 on Linux (latin1 on Windows as before); multi-byte characters
+  split across chunks stay intact.
+- **Runtime environment:** the runtime is started with the environment of VS Code instead of an empty one
+  (PATH, SystemRoot, locale settings and custom variables are now available to scripts).
+- **Terminate in attach mode** now answers immediately instead of letting VS Code wait for its timeout.
+- **Source maps:** mappings are cached instead of re-reading the `.map` file for every stack frame, and the source map
+  consumer is released after use (memory growth during long sessions).
+- **Source map lookup:** `.js.map` files are searched next to the `.js` files by default, then in `sourceFolder`
+  (setting only `sourceFolder` broke TypeScript breakpoints for the standard `tsc` layout).
+- Connection errors are now shown in the debug console.
+- `args` uses a valid JSON schema type (no more warning in `launch.json`).
+
+### Changed
+- Removed the discontinued platforms osx-x64 and win-x86 from snippets, initial configurations and defaults.
+- Defaults in the launch schema now match the actual behavior (`disableScriptCache`/`disableOpcodeCache`: `true`,
+  `reportMemoryLeaks`: `false`).
+- Repository, issue and homepage links point to GitHub and infinity-js.de; removed the unused
+  `onDebugDynamicConfigurations` activation event.
+- README rewritten (correct debug type `infinity`, option tables, attach and security notes); `doc/Info.md`
+  documents the current JSON debug protocol.
+
 ## [1.0.12]
 
 - Updated all npm dependencies to their latest versions (`@vscode/debugadapter`/`@vscode/debugprotocol` 1.68, `source-map` 0.7.6, TypeScript 6.0, ESLint 10, `@typescript-eslint` 8, `@vscode/vsce` 3.9).

@@ -1,5 +1,7 @@
-import { EOL } from 'os';
-
+/**
+ * Splits streamed text output into lines.
+ * Accepts both CR+LF and LF line breaks, independent of the platform the extension is running on.
+ */
 export class LineBuffer {
 
     private buffer: string = '';
@@ -18,10 +20,10 @@ export class LineBuffer {
             this.buffer = '';
         }
 
-        while ( ( end = data.indexOf( EOL, start ) ) !== -1 ) {
-            let line = data.substring( start, end );
-            this.onEvent( line );
-            start = end + 2;
+        while ( ( end = data.indexOf( '\n', start ) ) !== -1 ) {
+            let lineEnd = end > start && data[end - 1] === '\r' ? end - 1 : end;
+            this.onEvent( data.substring( start, lineEnd ) );
+            start = end + 1;
         }
 
         if ( start < data.length ) {

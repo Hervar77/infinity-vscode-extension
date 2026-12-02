@@ -10,7 +10,7 @@ import * as os from 'os';
 import * as childProcess from 'child_process';
 import { InfinityConnection } from './infinityConnection';
 import { LineBuffer } from './lineBuffer';
-import buffer = require('buffer');
+import { StringDecoder } from 'string_decoder';
 import { EOL } from 'os';
 
 /**
@@ -173,8 +173,9 @@ export class InfinityDebugSession extends LoggingDebugSession {
             }
         });
 
-        this.infinity.on('connectionError', () => {
+        this.infinity.on('connectionError', error => {
             if (!this.isDisconnecting) {
+                this.sendEvent(new OutputEvent('INFINITY debugger: ' + this.getErrorMessage(error) + EOL, 'stderr'));
                 this.sendEvent(new TerminatedEvent());
             }
         });
@@ -231,19 +232,7 @@ export class InfinityDebugSession extends LoggingDebugSession {
                     runtime = workspace.getWorkspaceFolder(Uri.file(args.program))?.uri.fsPath;
 
                     if (runtime) {
-                        switch (process.platform) {
-                            case 'darwin':
-                                runtime += '/../osx-x64/infinity';
-                                break;
-
-                            case 'win32':
-                                runtime += '/../win-x64/infinity.exe';
-                                break;
-
-                            default:
-                                runtime += '/../linux-x64/infinity';
-                                break;
-                        }
+                        runtime += process.platform === 'win32' ? '/../win-x64/infinity.exe' : '/../linux-x64/infinity';
                     }
                 }
 
@@ -267,7 +256,8 @@ export class InfinityDebugSession extends LoggingDebugSession {
                 if (!this.infinityProcess.noDebug) {
                     params.push('-debug');
                     params.push('-paused');
-                    params.push('-port ' + port);
+                    // Switch and value must be separate arguments, the runtime does not parse "-port 9090" as one argument:
+                    params.push('-port', String(port));
                 }
 
                 if (args.console !== false) {
@@ -312,19 +302,22 @@ export class InfinityDebugSession extends LoggingDebugSession {
                     }
                     this.infinityProcess.terminal.show();
                     this.infinityProcess.active = true;
-                    this.infinityProcess.terminal.sendText('.' + path.sep + path.basename(runtime) + ' ' + params.join(' '));
+                    // The terminal starts in the runtime folder. Call the executable relative to it, so its path needs no
+                    // quoting (a quoted executable path would need the "&" call operator in PowerShell, but not in cmd/bash):
+                    this.infinityProcess.terminal.sendText(['.' + path.sep + path.basename(runtime)].concat(params.map(this.quoteShellArgument)).join(' '));
                 } else {
                     // Run the INFINITY runtime as a child process and connect its output to visual studio codes debug console
                     this.infinityProcess.active = true;
                     this.infinityOutput.clear();
                     this.infinityErrorOutput.clear();
 
+                    // Pass the environment of VS Code on to the runtime (an empty environment lacks PATH, SystemRoot etc.):
                     this.infinityProcess.process = childProcess.spawn(
-                        '.' + path.sep + path.basename(runtime),
+                        runtime,
                         params,
                         {
                             cwd: path.dirname(runtime),
-                            env: {}
+                            env: process.env
                         }
                     );
 
@@ -342,12 +335,18 @@ export class InfinityDebugSession extends LoggingDebugSession {
                     });
 
                     // Capture console output and redirect it to the vscode debug console:
+                    // The runtime writes ANSI (latin1) on Windows and UTF-8 on Linux. The StringDecoder keeps multi-byte
+                    // characters intact that are split across data chunks.
+                    const outputEncoding: BufferEncoding = process.platform === 'win32' ? 'latin1' : 'utf8';
+                    const stdoutDecoder = new StringDecoder(outputEncoding);
+                    const stderrDecoder = new StringDecoder(outputEncoding);
+
                     this.infinityProcess.process.stdout?.on('data', (data: Buffer) => {
-                        this.infinityOutput.addData(buffer.transcode(data, 'latin1', 'utf8').toString());
+                        this.infinityOutput.addData(stdoutDecoder.write(data));
                     });
 
                     this.infinityProcess.process.stderr?.on('data', (data: Buffer) => {
-                        this.infinityErrorOutput.addData(buffer.transcode(data, 'latin1', 'utf8').toString());
+                        this.infinityErrorOutput.addData(stderrDecoder.write(data));
                     });
                 }
 
@@ -437,10 +436,9 @@ export class InfinityDebugSession extends LoggingDebugSession {
 
                 this.sourceMapFolder = path.normalize(args.sourceMapFolder + '/');
             }
-            else if (args.sourceFolder) {
-                this.sourceMapFolder = path.normalize(args.sourceFolder + '/');
-            }
             else {
+                // tsc writes the .js.map files next to the .js files. If they are not found there, the source folder
+                // is searched as well (see findSourceMapFile()).
                 this.sourceMapFolder = this.programFolder;
             }
         }
@@ -971,6 +969,10 @@ export class InfinityDebugSession extends LoggingDebugSession {
                     });
                 }
             }
+        } else {
+            // Nothing launched by this session (e.g. attach mode) or already terminated: answer right away,
+            // otherwise VS Code waits for the response until its own timeout.
+            this.sendResponse(response);
         }
 
         // The this.infinityProcess property will be unset by the infinityTerminated() method,
@@ -1247,7 +1249,7 @@ export class InfinityDebugSession extends LoggingDebugSession {
             return line;
         }
 
-        let mapping: SourceMapping | undefined = this.sourceMappings.get(file);
+        let mapping: SourceMapping | undefined = this.debuggerMappings.get(file);
 
         if (!mapping) {
             mapping = await this.initMapping('', file);
@@ -1285,32 +1287,40 @@ export class InfinityDebugSession extends LoggingDebugSession {
             debuggerToSourceLines: {}
         };
 
-        this.sourceMappings.set(sourceFile, mapping);
-        this.debuggerMappings.set(debuggerFile, mapping);
+        let sourceMapFile = this.findSourceMapFile(debuggerFile);
 
-        let sourceMapFile = this.sourceMapFolder + debuggerFile + '.map';
-
-        if (fs.existsSync(sourceMapFile)) {
+        if (sourceMapFile) {
             try {
-                let sourceMap: SourceMapConsumer = await new SourceMapConsumer(JSON.parse(fs.readFileSync(sourceMapFile).toString()));
+                // SourceMapConsumer.with() releases the (WebAssembly) consumer after use:
+                await SourceMapConsumer.with(JSON.parse(fs.readFileSync(sourceMapFile).toString()), null, sourceMap => {
+                    const sourceMapDir: string = path.dirname(sourceMapFile as string);
+                    const debuggerDir: string = path.dirname(debuggerFile);
 
-                sourceMap.eachMapping(sourceMapping => {
-                    if (!this.sourceFolder) {
-                        this.sourceFolder = this.fixLocalPath(this.programFolder + path.dirname(sourceMapping.source) + '/');
-                    }
+                    sourceMap.eachMapping(sourceMapping => {
+                        if (!this.sourceFolder) {
+                            // Folder of the source file, relative to the source map file. Go up the sub folders of the
+                            // debugger file to get the root source folder:
+                            let sourceDir: string = path.resolve(sourceMapDir, path.dirname(sourceMapping.source));
 
-                    if (!mapping.sourceFile) {
-                        let debuggerDir = path.dirname(debuggerFile);
-                        mapping.sourceFile = (debuggerDir ? debuggerDir + '/' : '') + path.basename(sourceMapping.source);
-                    }
+                            if (debuggerDir && debuggerDir !== '.') {
+                                sourceDir = path.resolve(sourceDir, ...debuggerDir.split('/').map(() => '..'));
+                            }
 
-                    if (mapping.sourceToDebuggerLines[sourceMapping.originalLine] === undefined) {
-                        mapping.sourceToDebuggerLines[sourceMapping.originalLine] = sourceMapping.generatedLine;
-                    }
+                            this.sourceFolder = this.fixLocalPath(sourceDir + '/');
+                        }
 
-                    if (mapping.debuggerToSourceLines[sourceMapping.generatedLine] === undefined) {
-                        mapping.debuggerToSourceLines[sourceMapping.generatedLine] = sourceMapping.originalLine;
-                    }
+                        if (!mapping.sourceFile) {
+                            mapping.sourceFile = (debuggerDir ? debuggerDir + '/' : '') + path.basename(sourceMapping.source);
+                        }
+
+                        if (mapping.sourceToDebuggerLines[sourceMapping.originalLine] === undefined) {
+                            mapping.sourceToDebuggerLines[sourceMapping.originalLine] = sourceMapping.generatedLine;
+                        }
+
+                        if (mapping.debuggerToSourceLines[sourceMapping.generatedLine] === undefined) {
+                            mapping.debuggerToSourceLines[sourceMapping.generatedLine] = sourceMapping.originalLine;
+                        }
+                    });
                 });
             } catch (e) { }
         }
@@ -1319,8 +1329,57 @@ export class InfinityDebugSession extends LoggingDebugSession {
             mapping.sourceFile = mapping.debuggerFile;
         }
 
+        // Cache the mapping by both file names, so it is not built again for every request:
+        if (sourceFile) {
+            this.sourceMappings.set(sourceFile, mapping);
+        }
+
+        if (!this.sourceMappings.has(mapping.sourceFile)) {
+            this.sourceMappings.set(mapping.sourceFile, mapping);
+        }
+
+        this.debuggerMappings.set(debuggerFile, mapping);
+
         return mapping;
     }
+
+    /**
+     * Returns the source map file of a runtime javascript file, or an empty string if there is none.
+     * Looks in the source map folder first and falls back to the program folder (tsc writes the .js.map files
+     * next to the .js files) and the source folder.
+     *
+     * @param debuggerFile {string}
+     * @return string
+     */
+    private findSourceMapFile(debuggerFile: string): string {
+        const folders: string[] = [this.sourceMapFolder, this.programFolder, this.sourceFolder];
+
+        for (const folder of folders) {
+            if (folder) {
+                const sourceMapFile: string = path.join(folder, debuggerFile + '.map');
+
+                if (fs.existsSync(sourceMapFile)) {
+                    return sourceMapFile;
+                }
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * Quotes a command line argument for the integrated terminal, if it contains spaces.
+     *
+     * @param argument {string}
+     * @return string
+     */
+    private quoteShellArgument = (argument: string): string => {
+        if (!/\s/.test(argument)) {
+            return argument;
+        }
+
+        return '"' + argument.replace(/"/g, '\\"') + '"';
+    };
 
     /**
      * Returns a visual studio code Source for an INFINITY runtime javascript file.

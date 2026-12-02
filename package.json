@@ -3,20 +3,19 @@
 	"publisher": "infinity-technologies",
 	"displayName": "INFINITY",
 	"description": "INFINITY runtime support for Visual Studio Code.",
-	"version": "1.0.12",
+	"version": "1.0.13",
 	"author": {
-		"name": "INFINITY Technologies AG",
-		"email": "support@gitlab.infinity-technologies.li"
+		"name": "Tobias Frie"
 	},
 	"license": "MIT",
 	"icon": "images/infinity-debugger-icon.png",
 	"private": true,
 	"repository": {
 		"type": "git",
-		"url": "https://gitlab.infinity-technologies.li/tf/infinity-vscode-extension"
+		"url": "https://github.com/Hervar77/infinity-vscode-extension"
 	},
 	"bugs": {
-		"url": "https://gitlab.infinity-technologies.li/tf/infinity-vscode-extension"
+		"url": "https://github.com/Hervar77/infinity-vscode-extension/issues"
 	},
 	"engines": {
 		"vscode": "^1.96.0"
@@ -25,8 +24,7 @@
 		"Debuggers"
 	],
 	"activationEvents": [
-		"onDebugResolve:infinity",
-		"onDebugDynamicConfigurations:infinity"
+		"onDebugResolve:infinity"
 	],
 	"main": "./out/extension.js",
 	"contributes": {
@@ -60,13 +58,16 @@
 								"default": "${workspaceFolder}/js/main.js"
 							},
 							"args": {
-								"type": "string[]",
+								"type": "array",
+								"items": {
+									"type": "string"
+								},
 								"description": "Command line arguments for the executed program (and runtime).",
 								"default": []
 							},
 							"runtime": {
 								"type": "string",
-								"description": "Absolute Path to the INFINITY runtime executable (optional, default: auto-detect).",
+								"description": "Absolute path to the INFINITY runtime executable (optional, default: ../win-x64/infinity.exe or ../linux-x64/infinity relative to the workspace folder).",
 								"default": ""
 							},
 							"noDebug": {
@@ -91,18 +92,18 @@
 							},
 							"disableScriptCache": {
 								"type": "boolean",
-								"description": "Disable INFINITY's script cache (optional, default: false, always active when debugging).",
-								"default": false
+								"description": "Start the runtime with -disableScriptCache (optional, default: true; the script cache is always disabled while debugging).",
+								"default": true
 							},
 							"disableOpcodeCache": {
 								"type": "boolean",
-								"description": "Disable INFINITY's opcode cache (optional, default: false, always active when debugging).",
-								"default": false
+								"description": "Start the runtime with -disableOpcodeCache (optional, default: true).",
+								"default": true
 							},
 							"reportMemoryLeaks": {
 								"type": "boolean",
-								"description": "Report memory leaks in the INFINITY runtime in the integrated visual studio code terminal (optional, default: true).",
-								"default": true
+								"description": "Start the runtime with -reportMemoryLeaks and show leaks in the debug console (optional, default: false).",
+								"default": false
 							},
 							"sourceFolder": {
 								"type": "string",
@@ -177,17 +178,6 @@
 						}
 					},
 					{
-						"label": "INFINITY: Launch (osx-x64)",
-						"description": "A new configuration for debugging a javascript or typescript application in INFINITY.",
-						"body": {
-							"type": "infinity",
-							"request": "launch",
-							"name": "INFINITY: Launch (osx-x64)",
-							"program": "^\"\\${workspaceFolder}/js/main.js\"",
-							"runtime": "^\"\\${workspaceFolder}/../osx-x64/infinity\""
-						}
-					},
-					{
 						"label": "INFINITY: Launch (win-x64)",
 						"description": "A new configuration for debugging a javascript or typescript application in INFINITY.",
 						"body": {
@@ -196,17 +186,6 @@
 							"name": "INFINITY: Launch (win-x64)",
 							"program": "^\"\\${workspaceFolder}/js/main.js\"",
 							"runtime": "^\"\\${workspaceFolder}/../win-x64/infinity.exe\""
-						}
-					},
-					{
-						"label": "INFINITY: Launch (win-x86)",
-						"description": "A new configuration for debugging a javascript or typescript application in INFINITY.",
-						"body": {
-							"type": "infinity",
-							"request": "launch",
-							"name": "INFINITY: Launch (win-x86)",
-							"program": "^\"\\${workspaceFolder}/js/main.js\"",
-							"runtime": "^\"\\${workspaceFolder}/../win-x86/infinity.exe\""
 						}
 					},
 					{
@@ -234,18 +213,6 @@
 						}
 					},
 					{
-						"label": "INFINITY: Run (osx-x64)",
-						"description": "A new configuration for running a javascript or typescript application in INFINITY (without debugging).",
-						"body": {
-							"type": "infinity",
-							"request": "launch",
-							"name": "INFINITY: Run (osx-x64)",
-							"program": "^\"\\${workspaceFolder}/js/main.js\"",
-							"runtime": "^\"\\${workspaceFolder}/../osx-x64/infinity\"",
-							"noDebug": true
-						}
-					},
-					{
 						"label": "INFINITY: Run (win-x64)",
 						"description": "A new configuration for running a javascript or typescript application in INFINITY (without debugging).",
 						"body": {
@@ -254,18 +221,6 @@
 							"name": "INFINITY: Run (win-x64)",
 							"program": "^\"\\${workspaceFolder}/js/main.js\"",
 							"runtime": "^\"\\${workspaceFolder}/../win-x64/infinity.exe\"",
-							"noDebug": true
-						}
-					},
-					{
-						"label": "INFINITY: Run (win-x86)",
-						"description": "A new configuration for running a javascript or typescript application in INFINITY (without debugging).",
-						"body": {
-							"type": "infinity",
-							"request": "launch",
-							"name": "INFINITY: Run (win-x86)",
-							"program": "^\"\\${workspaceFolder}/js/main.js\"",
-							"runtime": "^\"\\${workspaceFolder}/../win-x86/infinity.exe\"",
 							"noDebug": true
 						}
 					}
@@ -281,23 +236,9 @@
 					{
 						"type": "infinity",
 						"request": "launch",
-						"name": "INFINITY: Launch (osx-x64)",
-						"program": "${workspaceFolder}/js/main.js",
-						"runtime": "${workspaceFolder}/../osx-x64/infinity"
-					},
-					{
-						"type": "infinity",
-						"request": "launch",
 						"name": "INFINITY: Launch (win-x64)",
 						"program": "${workspaceFolder}/js/main.js",
 						"runtime": "${workspaceFolder}/../win-x64/infinity.exe"
-					},
-					{
-						"type": "infinity",
-						"request": "launch",
-						"name": "INFINITY: Launch (win-x86)",
-						"program": "${workspaceFolder}/js/main.js",
-						"runtime": "${workspaceFolder}/../win-x86/infinity.exe"
 					},
 					{
 						"type": "infinity",
@@ -318,25 +259,9 @@
 					{
 						"type": "infinity",
 						"request": "launch",
-						"name": "INFINITY: Run (osx-x64)",
-						"program": "${workspaceFolder}/js/main.js",
-						"runtime": "${workspaceFolder}/../osx-x64/infinity",
-						"noDebug": true
-					},
-					{
-						"type": "infinity",
-						"request": "launch",
 						"name": "INFINITY: Run (win-x64)",
 						"program": "${workspaceFolder}/js/main.js",
 						"runtime": "${workspaceFolder}/../win-x64/infinity.exe",
-						"noDebug": true
-					},
-					{
-						"type": "infinity",
-						"request": "launch",
-						"name": "INFINITY: Run (win-x86)",
-						"program": "${workspaceFolder}/js/main.js",
-						"runtime": "${workspaceFolder}/../win-x86/infinity.exe",
 						"noDebug": true
 					}
 				]
@@ -363,5 +288,6 @@
 		"eslint": "^10.5.0",
 		"typescript": "^6.0.3",
 		"@vscode/vsce": "^3.9.2"
-	}
+	},
+	"homepage": "https://infinity-js.de/"
 }
