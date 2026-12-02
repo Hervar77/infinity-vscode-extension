@@ -23,7 +23,7 @@
 - Removed the discontinued platforms osx-x64 and win-x86 from snippets, initial configurations and defaults.
 - Defaults in the launch schema now match the actual behavior (`disableScriptCache`/`disableOpcodeCache`: `true`,
   `reportMemoryLeaks`: `false`).
-- Repository, issue and homepage links point to GitHub and infinity-js.de; removed the unused
+- Repository, issue and homepage links point to GitHub; removed the unused
   `onDebugDynamicConfigurations` activation event.
 - README rewritten (correct debug type `infinity`, option tables, attach and security notes); `doc/Info.md`
   documents the current JSON debug protocol.
