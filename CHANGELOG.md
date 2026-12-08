@@ -1,5 +1,18 @@
 # Change Log
 
+## [1.2.19]
+
+### Changed
+- `RegExp` values are shown as `/pattern/flags`; objects with more than 10,000 properties end with `... n more`
+  (requires the updated MuJS library).
+- A stop inside a native function (e.g. an exception in `JSON.parse` with "All Exceptions") shows the native call
+  as a frame without source (`JSON.parse [native]`) and selects the calling script line, instead of trying to open a
+  file called `native`.
+
+### Fixed
+- Nested values are shown down to the nesting limit of the runtime (8 levels, then `[...]`); the extension stopped at
+  5 levels and showed deeper objects as empty and deeper arrays as `undefined`.
+
 ## [1.1.16]
 
 ### Added

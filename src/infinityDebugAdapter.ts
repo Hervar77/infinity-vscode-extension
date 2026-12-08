@@ -703,6 +703,15 @@ export class InfinityDebugSession extends LoggingDebugSession {
                 }
 
                 for (trace of data.response || []) {
+                    if (trace.file === 'native') {
+                        // Stop inside a native function (e.g. an exception in JSON.parse): no source; VS Code focuses
+                        // the first script frame, which therefore gets the frame id of the stop (scopes)
+                        const nativeFrame: DebugProtocol.StackFrame = new StackFrame(0, (trace.function || '?') + ' [native]');
+                        nativeFrame.presentationHint = 'subtle';
+                        response.body.stackFrames.push(nativeFrame);
+                        continue;
+                    }
+
                     const source = await this.getSource(trace.file);
                     const sourceLine = this.convertDebuggerLineToClient(await this.translateDebuggerLineToSource(trace.file, trace.line))
 
@@ -1067,8 +1076,15 @@ export class InfinityDebugSession extends LoggingDebugSession {
     private parseScope(name: string, data: any, depth: number): any {
         depth = depth || 0;
 
-        if (!data || depth > 5) {
+        if (!data) {
             return undefined;
+        }
+
+        // the runtime limits the nesting depth to 8 ("[...]"); this limit only protects against runtimes without one
+        if (depth > 10) {
+            let deep: InfinityScope = { id: this.nextScopeId++, name: name || '[unknown]', type: '', value: '[...]', children: [] };
+            this.scopes.set(deep.id, deep);
+            return deep;
         }
 
         if (!name) {
@@ -1161,7 +1177,7 @@ export class InfinityDebugSession extends LoggingDebugSession {
                 break;
 
             case 'regexp':
-                scope.value = '' + data.value;
+                scope.value = '/' + data.value + '/' + (data.flags || '');
                 break;
 
             case 'accessor':
