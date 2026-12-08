@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Version | 1.0.13 – see [CHANGELOG](https://github.com/Hervar77/infinity-vscode-extension/blob/main/CHANGELOG.md) |
+| Version | 1.1.16 – see [CHANGELOG](https://github.com/Hervar77/infinity-vscode-extension/blob/main/CHANGELOG.md) |
 | License | MIT (extension source code is open source) |
 | Platforms | INFINITY.JS runtime on Windows x64 and Linux x64; VS Code 1.96 or newer |
 | Source | <https://github.com/Hervar77/infinity-vscode-extension> |
@@ -19,14 +19,14 @@
 
 1. Open VS Code and the Extensions view (`Ctrl+Shift+X`).
 2. Click the `…` menu at the top and choose **Install from VSIX…**.
-3. Select `infinity-1.0.13.vsix` (in the INFINITY.JS release under `tools/vscode/`, or from the
+3. Select `infinity-1.1.16.vsix` (in the INFINITY.JS release under `tools/vscode/`, or from the
    [extension releases](https://github.com/Hervar77/infinity-vscode-extension/releases)).
 4. Reload VS Code if asked.
 
 Command line alternative:
 
 ```
-code --install-extension infinity-1.0.13.vsix
+code --install-extension infinity-1.1.16.vsix
 ```
 
 ## Quick start

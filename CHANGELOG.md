@@ -1,5 +1,18 @@
 # Change Log
 
+## [1.1.16]
+
+### Added
+- **New value types in the Variables view:** `Date` (shown as ISO time), `RegExp` (pattern), properties with
+  getter/setter (`[getter/setter]`) and the remainder of arrays with more than 10,000 elements (`... n more`); they were
+  shown as `undefined`. Requires a runtime with the updated MuJS library.
+- **Errors** show their name and message (e.g. `TypeError: x is not a function`) and can be expanded to their own
+  properties; before only `[error]`.
+
+### Fixed
+- Objects and arrays beyond the nesting limit of the runtime are shown as `[...]`; an array at that depth was listed
+  character by character.
+
 ## [1.0.13]
 
 ### Fixed

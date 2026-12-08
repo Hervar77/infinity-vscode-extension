@@ -3,7 +3,7 @@
 	"publisher": "infinity-technologies",
 	"displayName": "INFINITY",
 	"description": "INFINITY runtime support for Visual Studio Code.",
-	"version": "1.0.13",
+	"version": "1.1.16",
 	"author": {
 		"name": "Tobias Frie"
 	},

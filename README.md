@@ -11,7 +11,7 @@
 ⬇️ **Download:** [latest release](https://github.com/Hervar77/infinity-vscode-extension/releases/latest) ·
 ⚙️ **Runtime:** [INFINITY.JS](https://github.com/Hervar77/infinity-js)
 
-Current version: **1.0.13** – see [CHANGELOG.md](CHANGELOG.md).
+Current version: **1.1.16** – see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 

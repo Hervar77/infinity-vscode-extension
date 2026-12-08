@@ -1123,7 +1123,10 @@ export class InfinityDebugSession extends LoggingDebugSession {
                 break;
 
             case 'array':
-                if (data.value && data.value.length) {
+                if (typeof data.value === 'string') {
+                    // nesting depth limit of the runtime: "[...]"
+                    scope.value = data.value;
+                } else if (data.value && data.value.length) {
                     for (let i = 0; i < data.value.length; i++) {
                         let child = this.parseScope('' + i, data.value[i], depth + 1);
 
@@ -1137,7 +1140,7 @@ export class InfinityDebugSession extends LoggingDebugSession {
                 break;
 
             case 'object':
-                if (typeof data.value === 'object') {
+                if (data.value && typeof data.value === 'object') {
                     for (let prop in data.value) {
                         let child = this.parseScope(prop, data.value[prop], depth + 1);
 
@@ -1145,9 +1148,29 @@ export class InfinityDebugSession extends LoggingDebugSession {
                             scope.children.push(child);
                         }
                     }
+                } else if (typeof data.value === 'string') {
+                    // nesting depth limit of the runtime: "[...]"
+                    scope.value = data.value;
                 } else if (!scope.value) {
                     scope.value = 'undefined';
                 }
+                break;
+
+            case 'date':
+                scope.value = typeof data.value === 'number' && isFinite(data.value) ? new Date(data.value).toISOString() : 'Invalid Date';
+                break;
+
+            case 'regexp':
+                scope.value = '' + data.value;
+                break;
+
+            case 'accessor':
+                scope.value = '[getter/setter]';
+                break;
+
+            case 'more':
+                scope.name = '...';
+                scope.value = (data.count || 0) + ' more';
                 break;
 
             case 'script':
@@ -1159,7 +1182,21 @@ export class InfinityDebugSession extends LoggingDebugSession {
                 break;
 
             case 'error':
-                scope.value = '[error]';
+                if (data.name || data.message) {
+                    scope.value = (data.name || 'Error') + (data.message ? ': ' + data.message : '');
+                } else {
+                    scope.value = '[error]';
+                }
+
+                if (data.value && typeof data.value === 'object') {
+                    for (let prop in data.value) {
+                        let child = this.parseScope(prop, data.value[prop], depth + 1);
+
+                        if (child) {
+                            scope.children.push(child);
+                        }
+                    }
+                }
                 break;
 
             default:
